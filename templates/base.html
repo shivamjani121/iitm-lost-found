@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}IITM Lost & Found{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"></head>
+<body><nav class="nav"><a class="brand" href="{{ url_for('index') }}"><span class="brand-icon">I</span><span>IITM <b>Lost & Found</b></span></a><div class="navlinks"><a href="{{ url_for('browse') }}">Browse items</a><a href="{{ url_for('admin_login') }}">Admin</a><a class="nav-cta" href="{{ url_for('report', kind='lost') }}">Report an item</a></div></nav>
+<main>{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-wrap">{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}{% block content %}{% endblock %}</main>
+<footer><div><b>IITM Lost & Found</b><span>Helping campus belongings find their way home.</span></div><small>© {{ year }} · Institute of Information Technology & Management</small></footer>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script></body></html>

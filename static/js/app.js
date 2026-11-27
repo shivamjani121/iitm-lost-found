@@ -1,0 +1,1 @@
+document.querySelectorAll('form').forEach(form=>{form.addEventListener('submit',()=>{const b=form.querySelector('button[type=submit]');if(b){b.dataset.original=b.innerHTML;b.disabled=true;b.innerHTML='Please wait…';}})});
