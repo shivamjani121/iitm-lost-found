@@ -41,29 +41,62 @@ class Report(db.Model):
 def upload_image(file):
     if not file or not file.filename:
         return None
+
     ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
+
     if ext not in ALLOWED:
         raise ValueError("Please upload a JPG, PNG or WEBP image.")
+
     safe_name = f"{secrets.token_hex(12)}.{ext}"
+
     supa_url = os.getenv("SUPABASE_URL", "").rstrip("/")
     service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
-    bucket = os.getenv("SUPABASE_BUCKET", "lost-found")
-    if supa_url and service_key:
-        content_type = file.mimetype or mimetypes.guess_type(safe_name)[0] or "application/octet-stream"
-        endpoint = f"{supa_url}/storage/v1/object/{quote(bucket)}/{safe_name}"
-        response = requests.post(endpoint, headers={
-            "Authorization": f"Bearer {service_key}",
-            "apikey": service_key,
-            "Content-Type": content_type,
-            "x-upsert": "false"
-        }, data=file.read(), timeout=30)
-        if response.ok:
-            return f"{supa_url}/storage/v1/object/public/{quote(bucket)}/{safe_name}"
-        raise ValueError("Image storage failed. Check your Supabase Storage bucket and credentials.")
-    file.seek(0)
-    file.save(os.path.join(UPLOAD_DIR, safe_name))
-    return url_for("static", filename=f"uploads/{safe_name}")
+    bucket = os.getenv("SUPABASE_BUCKET", "iitm-lost-found")
 
+    if not supa_url or not service_key:
+        raise ValueError("Supabase URL or storage key is missing.")
+
+    content_type = (
+        file.mimetype
+        or mimetypes.guess_type(safe_name)[0]
+        or "application/octet-stream"
+    )
+
+    endpoint = f"{supa_url}/storage/v1/object/{quote(bucket, safe='')}/{safe_name}"
+
+    try:
+        response = requests.post(
+            endpoint,
+            headers={
+                "Authorization": f"Bearer {service_key}",
+                "apikey": service_key,
+                "Content-Type": content_type,
+                "x-upsert": "false"
+            },
+            data=file.read(),
+            timeout=30
+        )
+
+        if response.ok:
+            return (
+                f"{supa_url}/storage/v1/object/public/"
+                f"{quote(bucket, safe='')}/{safe_name}"
+            )
+
+        app.logger.error(
+            "Supabase upload failed: HTTP %s - %s",
+            response.status_code,
+            response.text[:1000]
+        )
+
+        raise ValueError(
+            f"Supabase upload failed (HTTP {response.status_code}). "
+            "Please check Render logs."
+        )
+
+    except requests.RequestException:
+        app.logger.exception("Supabase storage connection failed.")
+        raise ValueError("Could not connect to Supabase Storage.")
 def similarity(a, b):
     a = re.sub(r"[^a-z0-9 ]", " ", (a or "").lower())
     b = re.sub(r"[^a-z0-9 ]", " ", (b or "").lower())
